@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.db.database import engine
-
+from app.routers import restaurant_router, dish_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -23,6 +23,10 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+
+# Register routers
+app.include_router(restaurant_router)
+app.include_router(dish_router)
 
 
 @app.get("/")
