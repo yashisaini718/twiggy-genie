@@ -1,7 +1,7 @@
 from decimal import Decimal
 from typing import Generic, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, field_serializer
 
 
 T = TypeVar("T")
@@ -23,3 +23,7 @@ class DishRead(BaseModel):
     price: Decimal
     prep_minutes: int
     rating: float
+
+    @field_serializer("price")
+    def serialize_price(self, value: Decimal) -> float:
+        return float(value)
