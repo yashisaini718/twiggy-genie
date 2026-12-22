@@ -28,7 +28,7 @@ class Dish(Base):
             name="check_dish_veg_type"
         ),
         CheckConstraint(
-            "spice_level >= 1 AND spice_level <= 5",
+            "spice_level >= 0 AND spice_level <= 5",
             name="check_dish_spice_level"
         ),
         CheckConstraint(
