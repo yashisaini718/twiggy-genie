@@ -3,7 +3,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.db.database import engine
-from app.routers import restaurant_router, dish_router, auth_router
+from app.routers import (
+    restaurant_router,
+    dish_router,
+    auth_router,
+    user_router,
+    cart_router
+)
 
 
 @asynccontextmanager
@@ -29,6 +35,8 @@ app = FastAPI(
 app.include_router(auth_router)
 app.include_router(restaurant_router)
 app.include_router(dish_router)
+app.include_router(user_router)
+app.include_router(cart_router)
 
 
 @app.get("/")
