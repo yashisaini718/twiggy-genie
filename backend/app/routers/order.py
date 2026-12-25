@@ -13,8 +13,8 @@ from app.schemas.order import (
     OrderStatusUpdateResponse
 )
 
-from backend.app.services.order_service.preview_order_service import preview_order
-from backend.app.services.order_service.place_order_service import place_order
+from app.services.order_service.preview_order_service import preview_order
+from app.services.order_service.place_order_service import place_order
 from app.services.order_service.order_tracking_service import (
     track_order,
     cancel_order,
