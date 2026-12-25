@@ -8,7 +8,8 @@ from app.routers import (
     dish_router,
     auth_router,
     user_router,
-    cart_router
+    cart_router,
+    order_router
 )
 
 
@@ -37,6 +38,7 @@ app.include_router(restaurant_router)
 app.include_router(dish_router)
 app.include_router(user_router)
 app.include_router(cart_router)
+app.include_router(order_router)
 
 
 @app.get("/")

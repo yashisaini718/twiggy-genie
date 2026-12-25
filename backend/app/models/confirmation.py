@@ -1,4 +1,5 @@
 from typing import TYPE_CHECKING
+from decimal import Decimal
 
 from datetime import datetime, timezone, timedelta
 import uuid
@@ -11,6 +12,7 @@ from sqlalchemy import (
     Numeric,
     CheckConstraint
 )
+
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -59,7 +61,16 @@ class Confirmation(Base):
     )
 
     # Total displayed in the preview
-    total_amount: Mapped[float] = mapped_column(
+    total_amount: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2),
+        nullable=False
+    )
+    delivery_fee: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2),
+        nullable=False
+    )
+
+    distance_km: Mapped[Decimal] = mapped_column(
         Numeric(10, 2),
         nullable=False
     )
