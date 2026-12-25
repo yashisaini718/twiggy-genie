@@ -77,7 +77,7 @@ async def preview_order(user_id: int, db: AsyncSession):
         # Calculate subtotal using cart item price snapshots.
         subtotal = calculate_cart_subtotal(cart)
 
-        
+
         # Ensure the user has a geocoded delivery address.
         if (
             not profile.address

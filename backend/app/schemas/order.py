@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class OrderPreviewItem(BaseModel):
@@ -29,3 +29,50 @@ class OrderPreviewResponse(BaseModel):
     total_amount: Decimal
     distance_km: Decimal
     travel_duration_minutes: int
+
+class PlaceOrderRequest(BaseModel):
+    confirmation_id: str
+    approved: bool = Field(
+        description="Must be true to explicitly approve placing the order."
+    )
+
+
+class OrderItemResponse(BaseModel):
+    dish_id: str
+    dish_name: str
+    quantity: int
+    unit_price: Decimal
+
+
+class PlaceOrderResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    order_id: int
+    status: str
+    restaurant_name: str
+    items: list[OrderItemResponse]
+    subtotal: Decimal
+    delivery_fee: Decimal
+    total_amount: Decimal
+    delivery_address: str
+    created_at: datetime
+
+class OrderTrackingResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    order_id: int
+    status: str
+    restaurant_name: str
+    items: list[OrderItemResponse]
+    subtotal: Decimal
+    delivery_fee: Decimal
+    total_amount: Decimal
+    delivery_address: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class OrderCancellationResponse(BaseModel):
+    order_id: int
+    status: str
+    message: str
