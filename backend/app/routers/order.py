@@ -9,7 +9,8 @@ from app.schemas.order import (
     PlaceOrderRequest, 
     PlaceOrderResponse,
     OrderTrackingResponse, 
-    OrderCancellationResponse
+    OrderCancellationResponse,
+    OrderStatusUpdateResponse
 )
 
 from backend.app.services.order_service.preview_order_service import preview_order
@@ -18,6 +19,7 @@ from app.services.order_service.order_tracking_service import (
     track_order,
     cancel_order,
 )
+from app.services.order_service.order_status_service import advance_order_status
 
 router = APIRouter(
     prefix="/api/orders",
@@ -117,6 +119,32 @@ async def cancel_user_order(
     except ValueError as e:
         message = str(e)
 
+        status_code = 404 if message == "Order not found." else 400
+
+        raise HTTPException(
+            status_code=status_code,
+            detail=message
+        )
+    
+
+@router.post(
+    "/{order_id}/simulate-next",
+    response_model=OrderStatusUpdateResponse
+)
+async def simulate_next_order_status(
+    order_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    try:
+        return await advance_order_status(
+            user_id=current_user.id,
+            order_id=order_id,
+            db=db
+        )
+
+    except ValueError as e:
+        message = str(e)
         status_code = 404 if message == "Order not found." else 400
 
         raise HTTPException(

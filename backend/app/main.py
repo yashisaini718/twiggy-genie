@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 
+import asyncio
 from fastapi import FastAPI
 
 from app.db.database import engine
@@ -12,17 +13,36 @@ from app.routers import (
     order_router
 )
 
+from app.services.order_service.order_worker import (
+    order_status_worker,
+)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
     print("Twiggy Genie backend starting...")
 
-    yield
+    # Start the background worker when the application starts.
+    worker_task = asyncio.create_task(
+        order_status_worker()
+    )
 
-    await engine.dispose()
+    try:
+        yield
 
-    print("Twiggy Genie backend stopped.")
+    finally:
+        # Stop the worker when the application shuts down.
+        worker_task.cancel()
+
+        try:
+            await worker_task
+        except asyncio.CancelledError:
+            print("Order status worker stopped.")
+
+        await engine.dispose()
+
+        print("Twiggy Genie backend stopped.")
 
 
 app = FastAPI(

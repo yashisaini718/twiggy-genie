@@ -124,6 +124,8 @@ async def place_order(
             delivery_fee=confirmation.delivery_fee,
             total_amount=confirmation.total_amount,
             delivery_address=profile.address,
+            preparation_minutes=confirmation.preparation_minutes,
+            travel_duration_minutes=confirmation.travel_duration_minutes,
         )
 
         db.add(order)

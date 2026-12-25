@@ -95,13 +95,16 @@ async def add_item_to_cart(
     if not restaurant.is_open:
         raise ValueError("Restaurant is currently closed")
 
-    # 3. Find the user's active cart
+    # 3. Find the user's active cart and eagerly load its items
     result = await db.execute(
-        select(Cart).where(
+        select(Cart)
+        .options(selectinload(Cart.items))
+        .where(
             Cart.user_id == user_id,
             Cart.status == "active"
         )
     )
+
     cart = result.scalar_one_or_none()
 
     # 4. Create a cart if the user doesn't have one
@@ -116,11 +119,16 @@ async def add_item_to_cart(
         await db.flush()
 
     # 5. Enforce one restaurant per cart
-    elif cart.restaurant_id != dish.restaurant_id:
-        raise ValueError(
-            "Your cart already contains items from another restaurant. "
-            "Clear your cart before adding dishes from this restaurant."
-        )
+    elif cart.items:
+        if cart.restaurant_id != dish.restaurant_id:
+            raise ValueError(
+                "Your cart already contains items from another restaurant. "
+                "Clear your cart before adding dishes from this restaurant."
+            )
+
+    else:
+        # Cart is empty, so allow switching restaurants.
+        cart.restaurant_id = dish.restaurant_id
 
     # 6. Check whether this dish is already in the cart
     result = await db.execute(

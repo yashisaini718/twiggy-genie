@@ -74,6 +74,10 @@ async def preview_order(user_id: int, db: AsyncSession):
 
             validate_dish_for_profile(cart_item.dish, profile)
 
+        preparation_minutes = max(
+            item.dish.prep_minutes
+            for item in cart.items
+        )
         # Calculate subtotal using cart item price snapshots.
         subtotal = calculate_cart_subtotal(cart)
 
@@ -154,6 +158,8 @@ async def preview_order(user_id: int, db: AsyncSession):
             delivery_fee=delivery_fee,
             distance_km=distance_km,
             total_amount=total_amount,
+            preparation_minutes=preparation_minutes,
+            travel_duration_minutes=route.duration_minutes,
         )
 
         db.add(confirmation)
@@ -173,7 +179,11 @@ async def preview_order(user_id: int, db: AsyncSession):
             "delivery_fee": delivery_fee,
             "total_amount": total_amount,
             "distance_km": distance_km,
-            "travel_duration_minutes": route.duration_minutes
+            "preparation_minutes": preparation_minutes,
+            "travel_duration_minutes": route.duration_minutes,
+            "estimated_delivery_minutes": (
+                preparation_minutes + route.duration_minutes
+            )
         }
 
     except Exception:

@@ -76,3 +76,9 @@ class OrderCancellationResponse(BaseModel):
     order_id: int
     status: str
     message: str
+
+class OrderStatusUpdateResponse(BaseModel):
+    order_id: int
+    previous_status: str
+    status: str
+    message: str
