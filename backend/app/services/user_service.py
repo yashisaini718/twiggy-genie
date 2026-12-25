@@ -3,6 +3,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import User, UserProfile
 from app.schemas.user import UserProfileRequest
+from app.services.geocoding_routing_service import (
+    geocode_address,
+    GeocodingError,
+)
 
 
 async def get_user_profile(
@@ -19,28 +23,72 @@ async def get_user_profile(
 
 
 # implemented an upsert operation: if the profile exists, update it; otherwise, create it.
-async def create_or_update_profile(
-    user: User,
-    profile_data: UserProfileRequest,
-    db: AsyncSession
-):
-    profile = await get_user_profile(user.id, db)
+async def create_or_update_profile(user_id: int, profile_data, db):
 
-    profile_values = profile_data.model_dump()
+    updates = profile_data.model_dump(exclude_unset=True)
 
-    if profile is None:
+    profile = await get_user_profile(user_id, db)
 
-        profile = UserProfile(
-            user_id=user.id,
-            **profile_values
-        )
+    # Determine the address and city to geocode.
+    address = updates.get(
+        "address",
+        profile.address if profile else None
+    )
 
-        db.add(profile)
+    city = updates.get(
+        "city",
+        profile.city if profile else None
+    )
+
+    address_changed = (
+        "address" in updates
+        or (profile is not None and "city" in updates and address)
+    )
+
+    # Geocode when a non-empty address is available.
+    if address and address.strip() and address_changed:
+
+        if not city:
+            raise ValueError("City is required for geocoding.")
+
+        try:
+            coordinates = await geocode_address(
+                f"{address.strip()}, {city}, India"
+            )
+
+        except GeocodingError as exc:
+            print("Original geocoding error:", repr(exc))
+
+            raise ValueError(
+                f"Geocoding failed: {exc}"
+            ) from exc
+            # raise ValueError(
+            #     "Could not locate this delivery address. "
+            #     "Please check the address and try again."
+            # ) from exc
+
+        updates["address"] = address.strip()
+        updates["latitude"] = coordinates.latitude
+        updates["longitude"] = coordinates.longitude
+
+    elif "address" in updates:
+        # Explicitly clearing the address.
+        updates["address"] = None
+        updates["latitude"] = None
+        updates["longitude"] = None
+
+    if profile:
+        # Update existing profile.
+        for field, value in updates.items():
+            setattr(profile, field, value)
 
     else:
-
-        for field, value in profile_values.items():
-            setattr(profile, field, value)
+        # Create new profile.
+        profile = UserProfile(
+            user_id=user_id,
+            **updates
+        )
+        db.add(profile)
 
     await db.commit()
     await db.refresh(profile)

@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 from typing import List
 
-from sqlalchemy import String, DateTime, Integer, ForeignKey, JSON, CheckConstraint
+from sqlalchemy import String, DateTime, Integer, ForeignKey, JSON, CheckConstraint, Float
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -86,6 +86,16 @@ class UserProfile(Base):
     city: Mapped[str] = mapped_column(
         String(100),
         nullable=False
+    )
+
+    latitude: Mapped[float | None] = mapped_column(
+        Float,
+        nullable=True
+    )
+
+    longitude: Mapped[float | None] = mapped_column(
+        Float,
+        nullable=True
     )
 
     diet: Mapped[str] = mapped_column(

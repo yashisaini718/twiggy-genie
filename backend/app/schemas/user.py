@@ -13,7 +13,6 @@ class UserProfileRequest(BaseModel):
     default_budget: int = Field(gt=0)
     address: str | None = None
 
-
 class UserProfileResponse(BaseModel):
     user_id: int
     city: str
@@ -21,6 +20,9 @@ class UserProfileResponse(BaseModel):
     allergens: list[str]
     default_budget: int
     address: str | None
+    latitude: float | None = None
+    longitude: float | None = None
+
 
     model_config = ConfigDict(from_attributes=True)
 

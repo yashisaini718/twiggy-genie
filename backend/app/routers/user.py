@@ -55,7 +55,7 @@ async def save_profile(
 ):
 
     profile = await create_or_update_profile(
-        current_user,
+        current_user.id,
         profile_data,
         db
     )
