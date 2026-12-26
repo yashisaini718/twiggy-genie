@@ -17,28 +17,29 @@ from app.services.order_service.order_worker import (
     order_status_worker,
 )
 
+from app.mcp_server.server import mcp
+from app.mcp_server.auth import MCPAuthMiddleware
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
     print("Twiggy Genie backend starting...")
 
-    # Start the background worker when the application starts.
-    worker_task = asyncio.create_task(
-        order_status_worker()
-    )
+    worker_task = asyncio.create_task(order_status_worker())
 
     try:
-        yield
+        # MCP needs its session manager running
+        # while the application is serving requests.
+        async with mcp.session_manager.run():
+            yield
 
     finally:
-        # Stop the worker when the application shuts down.
         worker_task.cancel()
 
         try:
             await worker_task
         except asyncio.CancelledError:
-            print("Order status worker stopped.")
+            print("Order worker stopped.")
 
         await engine.dispose()
 
@@ -51,6 +52,8 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+app.add_middleware(MCPAuthMiddleware)
+
 
 # Register routers
 app.include_router(auth_router)
@@ -59,6 +62,8 @@ app.include_router(dish_router)
 app.include_router(user_router)
 app.include_router(cart_router)
 app.include_router(order_router)
+
+app.mount("/", mcp.streamable_http_app())
 
 
 @app.get("/")
