@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Twiggy Genie — Food Ordering Assistant</title>
+    <link rel="stylesheet" href="/ui/styles.css" />
+    <script type="module" src="/ui/app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">TG</span>
+          <div>
+            <h1>Twiggy Genie</h1>
+            <p class="brand-subtitle">AI food-ordering assistant</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span id="user-badge" class="user-badge" hidden></span>
+          <button id="new-chat-btn" type="button" class="btn btn-secondary" hidden>
+            New chat
+          </button>
+          <button id="auth-open-btn" type="button" class="btn btn-primary">
+            Sign in
+          </button>
+          <button id="logout-btn" type="button" class="btn btn-ghost" hidden>
+            Sign out
+          </button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <aside class="sidebar" aria-label="Profile and cart">
+          <section class="panel" aria-labelledby="profile-heading">
+            <div class="panel-header">
+              <h2 id="profile-heading">Your Profile</h2>
+              <button id="refresh-sidebar-btn" type="button" class="btn-link" hidden>
+                Refresh
+              </button>
+            </div>
+            <div id="profile-content" class="panel-body muted">
+              Sign in to load your dietary preferences, allergens, and budget.
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="cart-heading">
+            <div class="panel-header">
+              <h2 id="cart-heading">Active Cart</h2>
+              <span id="cart-subtotal" class="pill" hidden></span>
+            </div>
+            <div id="cart-content" class="panel-body muted">
+              Your cart is empty.
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="prompts-heading">
+            <h2 id="prompts-heading">Try asking</h2>
+            <div class="quick-prompts">
+              <button type="button" class="chip" data-prompt="Find open restaurants in my city that match my profile.">
+                Find restaurants
+              </button>
+              <button type="button" class="chip" data-prompt="What is currently in my cart?">
+                View my cart
+              </button>
+              <button type="button" class="chip" data-prompt="Preview my order so I can review the total.">
+                Preview my order
+              </button>
+            </div>
+          </section>
+        </aside>
+
+        <main class="chat-area">
+          <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+          <section
+            id="messages"
+            class="messages"
+            aria-label="Conversation"
+            aria-live="polite"
+            aria-relevant="additions"
+          >
+            <article class="welcome-card" id="welcome-card">
+              <h2>What are you craving today?</h2>
+              <p>
+                Ask me to discover restaurants, check menus filtered for your diet
+                and allergens, manage your cart, preview costs, or track orders.
+                Orders are never placed without your explicit confirmation.
+              </p>
+            </article>
+          </section>
+
+          <form id="chat-form" class="composer" aria-label="Send a message">
+            <label for="message-input" class="visually-hidden">Message Twiggy Genie</label>
+            <textarea
+              id="message-input"
+              name="message"
+              rows="1"
+              maxlength="4000"
+              placeholder="Ask for restaurants, menus, cart updates, or order status…"
+              required
+            ></textarea>
+            <button id="send-btn" type="submit" class="btn btn-primary send-btn">
+              Send
+            </button>
+          </form>
+        </main>
+      </div>
+    </div>
+
+    <!-- Sign-in / Sign-up Modal -->
+    <dialog id="auth-dialog" aria-labelledby="auth-dialog-title">
+      <div class="dialog-body">
+        <div class="dialog-header">
+          <h1 id="auth-dialog-title">Sign in to Twiggy Genie</h1>
+          <button id="auth-close-btn" type="button" class="btn-icon" aria-label="Close sign-in dialog">
+            ×
+          </button>
+        </div>
+
+        <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+          <button
+            id="tab-login"
+            type="button"
+            class="tab active"
+            role="tab"
+            aria-selected="true"
+            data-mode="login"
+          >
+            Sign in
+          </button>
+          <button
+            id="tab-signup"
+            type="button"
+            class="tab"
+            role="tab"
+            aria-selected="false"
+            data-mode="signup"
+          >
+            Create account
+          </button>
+        </div>
+
+        <form id="auth-form" method="post" novalidate>
+          <div class="field">
+            <label for="auth-email">Email <span aria-hidden="true">*</span></label>
+            <input
+              id="auth-email"
+              name="email"
+              type="email"
+              autocomplete="username"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              enterkeyhint="next"
+              required
+              autofocus
+            />
+          </div>
+
+          <div class="field">
+            <label for="auth-password">Password <span aria-hidden="true">*</span></label>
+            <div class="password-row">
+              <input
+                id="auth-password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                minlength="8"
+                enterkeyhint="done"
+                aria-describedby="password-hint"
+                required
+              />
+              <button
+                id="toggle-password-btn"
+                type="button"
+                class="btn btn-ghost password-toggle"
+                aria-pressed="false"
+                aria-label="Show password"
+              >
+                Show
+              </button>
+            </div>
+            <span id="password-hint" class="hint">At least 8 characters for new accounts.</span>
+          </div>
+
+          <p id="auth-error" class="form-error" role="alert" hidden></p>
+
+          <button id="auth-submit-btn" type="submit" class="btn btn-primary btn-full">
+            Sign in
+          </button>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- Trusted Order Confirmation Modal -->
+    <dialog id="confirm-dialog" aria-labelledby="confirm-dialog-title">
+      <div class="dialog-body">
+        <div class="dialog-header">
+          <h1 id="confirm-dialog-title">Confirm your order</h1>
+          <button id="confirm-close-btn" type="button" class="btn-icon" aria-label="Close confirmation dialog">
+            ×
+          </button>
+        </div>
+
+        <p class="confirm-note">
+          Review the backend-verified summary below. Clicking approve submits
+          directly to the order endpoint and cannot be undone by the AI.
+        </p>
+
+        <div id="confirm-summary" class="confirm-summary"></div>
+        <p id="confirm-error" class="form-error" role="alert" hidden></p>
+
+        <form method="dialog" class="dialog-actions">
+          <button type="submit" value="cancel" class="btn btn-secondary" autofocus>
+            Cancel
+          </button>
+          <button id="confirm-approve-btn" type="button" class="btn btn-primary">
+            Approve &amp; Place Order
+          </button>
+        </form>
+      </div>
+    </dialog>
+  </body>
+</html>
