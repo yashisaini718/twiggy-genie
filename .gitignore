@@ -5,8 +5,12 @@ build/
 dist/
 wheels/
 *.egg-info
+.pytest_cache/
 
 # Virtual environments
 .venv
 .env
 twiggy.db
+twiggy_checkpoints.db
+twiggy_checkpoints.db-shm
+twiggy_checkpoints.db-wal

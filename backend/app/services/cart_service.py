@@ -7,6 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.cart import Cart, CartItem
 from app.models.dish import Dish
 from app.models.restaurant import Restaurant
+from app.models.user import UserProfile
+from app.utils.order_helper import validate_dish_for_profile
 
 
 
@@ -22,6 +24,7 @@ async def get_user_cart(user_id: int, db: AsyncSession):
             Cart.user_id == user_id,
             Cart.status == "active"
         )
+        .execution_options(populate_existing=True)
     )
 
     cart = result.scalar_one_or_none()
@@ -41,7 +44,7 @@ async def get_user_cart(user_id: int, db: AsyncSession):
     for item in cart.items:
 
         line_total = item.unit_price * item.quantity
-        subtotal += line_total
+        subtotal += line_total # type: ignore
 
         items.append({
             "id": item.id,
@@ -95,6 +98,15 @@ async def add_item_to_cart(
     if not restaurant.is_open:
         raise ValueError("Restaurant is currently closed")
 
+    # 2b. Enforce saved dietary and allergen restrictions if the user has a profile
+    profile_result = await db.execute(
+        select(UserProfile).where(UserProfile.user_id == user_id)
+    )
+    profile = profile_result.scalar_one_or_none()
+
+    if profile is not None:
+        validate_dish_for_profile(dish, profile)
+
     # 3. Find the user's active cart and eagerly load its items
     result = await db.execute(
         select(Cart)
@@ -103,6 +115,7 @@ async def add_item_to_cart(
             Cart.user_id == user_id,
             Cart.status == "active"
         )
+        .execution_options(populate_existing=True)
     )
 
     cart = result.scalar_one_or_none()
@@ -240,6 +253,7 @@ async def clear_user_cart(
             Cart.user_id == user_id,
             Cart.status == "active"
         )
+        .execution_options(populate_existing=True)
     )
 
     cart = result.scalar_one_or_none()

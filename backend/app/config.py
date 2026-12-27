@@ -1,3 +1,4 @@
+from functools import lru_cache
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,10 +12,23 @@ class Settings(BaseSettings):
 
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
+    GROQ_API_KEY: str
+
+    GROQ_MODEL: str = "openai/gpt-oss-20b"
+
+    MCP_SERVER_URL: str
+
+    AGENT_CHECKPOINT_DB_PATH: str = "twiggy_checkpoints.db"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         extra="ignore"
     )
 
+@lru_cache
+def get_settings() -> Settings:
+    return Settings() # type: ignore
 
-settings = Settings()
+
+settings = get_settings()
+# settings = Settings()
