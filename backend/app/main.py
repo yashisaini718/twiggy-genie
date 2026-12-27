@@ -1,7 +1,10 @@
 from contextlib import asynccontextmanager
 
 import asyncio
-from fastapi import FastAPI
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.staticfiles import StaticFiles
 
 from app.db.database import engine
 from app.routers import (
@@ -10,13 +13,15 @@ from app.routers import (
     auth_router,
     user_router,
     cart_router,
-    order_router
+    order_router,
+    chat_router,
 )
 
 from app.services.order_service.order_worker import (
     order_status_worker,
 )
 
+from app.agent.persistence import agent_persistence_lifespan
 from app.mcp_server.server import mcp
 from app.mcp_server.auth import MCPAuthMiddleware
 
@@ -31,7 +36,8 @@ async def lifespan(app: FastAPI):
         # MCP needs its session manager running
         # while the application is serving requests.
         async with mcp.session_manager.run():
-            yield
+            async with agent_persistence_lifespan():
+                yield
 
     finally:
         worker_task.cancel()
@@ -62,8 +68,29 @@ app.include_router(dish_router)
 app.include_router(user_router)
 app.include_router(cart_router)
 app.include_router(order_router)
+app.include_router(chat_router)
 
-app.mount("/", mcp.streamable_http_app())
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+
+@app.middleware("http")
+async def ui_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/ui"):
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self'; "
+            "style-src 'self'; "
+            "connect-src 'self'; "
+            "img-src 'self' data:; "
+            "frame-ancestors 'none'; "
+            "base-uri 'none'; "
+            "object-src 'none'"
+        )
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
 
 
 @app.get("/")
@@ -80,3 +107,7 @@ async def health():
     return {
         "status": "healthy"
     }
+
+
+app.mount("/ui", StaticFiles(directory=STATIC_DIR, html=True), name="ui")
+app.mount("/", mcp.streamable_http_app())
