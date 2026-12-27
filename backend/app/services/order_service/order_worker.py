@@ -11,7 +11,7 @@ POLL_INTERVAL_SECONDS = 5
 
 # 1 = real time.
 # 60 = one simulated minute passes per real second.
-TIME_SCALE = 60
+TIME_SCALE = 1
 
 INITIAL_STATUS_DELAY_SECONDS = 5
 

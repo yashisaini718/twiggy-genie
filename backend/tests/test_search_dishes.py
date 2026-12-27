@@ -329,3 +329,63 @@ async def test_dietary_and_allergen_restrictions_enforced_from_auth_user(dish_se
     assert peanut_res["success"] is True
     assert "Peanut Chicken Biryani" not in {d["name"] for d in peanut_res["dishes"]}
     assert "Hyderabadi Chicken Biryani" in {d["name"] for d in peanut_res["dishes"]}
+
+
+@pytest.mark.asyncio
+async def test_spice_level_prep_time_cuisine_and_diet_only_search(dish_search_env):
+    # Spicy (> 2) + max_prep_minutes=20 in Mumbai for nonveg user:
+    # D0478 has spice_level=3, prep_minutes=25 -> excluded by prep_minutes=20.
+    # Let's check with max_prep_minutes=25 -> includes D0478 (spice=3, prep=25).
+    spicy_25 = await _call_search_dishes(
+        dish_search_env["nonveg_id"],
+        {
+            "city": "Mumbai",
+            "min_spice_level": 3,
+            "max_prep_minutes": 25,
+            "max_price": 350,
+        },
+    )
+    assert spicy_25["success"] is True
+    assert all(d["spice_level"] >= 3 and d["prep_minutes"] <= 25 for d in spicy_25["dishes"])
+    assert "Hyderabadi Chicken Biryani" in {d["name"] for d in spicy_25["dishes"]}
+
+    spicy_20 = await _call_search_dishes(
+        dish_search_env["nonveg_id"],
+        {
+            "city": "Mumbai",
+            "min_spice_level": 3,
+            "max_prep_minutes": 20,
+        },
+    )
+    assert spicy_20["success"] is True
+    assert "Hyderabadi Chicken Biryani" not in {d["name"] for d in spicy_20["dishes"]}
+
+    # Light (max_spice_level=2) Jain search without dish_name ("light jain lunch")
+    light_jain = await _call_search_dishes(
+        dish_search_env["jain_id"],
+        {
+            "city": "Mumbai",
+            "max_spice_level": 2,
+        },
+    )
+    assert light_jain["success"] is True
+    assert [d["name"] for d in light_jain["dishes"]] == ["Jain Paneer Biryani"]
+
+    # Cuisine filter
+    mughlai = await _call_search_dishes(
+        dish_search_env["veg_id"],
+        {
+            "city": "Mumbai",
+            "cuisine": "mughlai",
+        },
+    )
+    assert mughlai["success"] is True
+    assert len(mughlai["dishes"]) == 2
+    assert all(d["veg_type"] == "veg" for d in mughlai["dishes"])
+
+    # Invalid spice_level rejected cleanly
+    bad_spice = await _call_search_dishes(
+        dish_search_env["veg_id"],
+        {"min_spice_level": 6},
+    )
+    assert bad_spice["success"] is False

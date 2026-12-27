@@ -90,7 +90,12 @@ async def place_order(
         )
         profile = profile_result.scalar_one_or_none()
 
-        if profile is None or not profile.address:
+        if (
+            profile is None
+            or not profile.address 
+            or profile.latitude is None 
+            or profile.longitude is None
+        ):
             raise ValueError("Please add a delivery address to your profile.")
 
         for cart_item in cart.items:

@@ -32,3 +32,24 @@ async def test_ui_assets_served_with_security_headers():
 
         mcp_res = await client.get("/mcp")
         assert mcp_res.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_cors_allows_vite_origins():
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        for origin in ("http://localhost:5173", "http://127.0.0.1:5173"):
+            preflight = await client.options(
+                "/api/chat/stream",
+                headers={
+                    "Origin": origin,
+                    "Access-Control-Request-Method": "POST",
+                    "Access-Control-Request-Headers": "Authorization, Content-Type",
+                },
+            )
+            assert preflight.status_code == 200
+            assert preflight.headers.get("access-control-allow-origin") == origin
+
+            health = await client.get("/health", headers={"Origin": origin})
+            assert health.status_code == 200
+            assert health.headers.get("access-control-allow-origin") == origin

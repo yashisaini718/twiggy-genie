@@ -55,7 +55,12 @@ async def preview_order(user_id: int, db: AsyncSession):
         if profile is None:
             raise ValueError("Please create your profile first")
 
-        if not profile.address or not profile.address.strip():
+        if (
+            not profile.address 
+            or not profile.address.strip() 
+            or profile.latitude is None 
+            or profile.longitude is None
+        ):
             raise ValueError("Please add a delivery address")
 
         # Validate restaurant.

@@ -14,3 +14,6 @@ twiggy.db
 twiggy_checkpoints.db
 twiggy_checkpoints.db-shm
 twiggy_checkpoints.db-wal
+# Node
+node_modules/
+frontend/.env

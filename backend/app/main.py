@@ -4,7 +4,10 @@ import asyncio
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+
+from app.config import settings
 
 from app.db.database import engine
 from app.routers import (
@@ -15,6 +18,7 @@ from app.routers import (
     cart_router,
     order_router,
     chat_router,
+    eval_router
 )
 
 from app.services.order_service.order_worker import (
@@ -59,6 +63,13 @@ app = FastAPI(
     lifespan=lifespan
 )
 app.add_middleware(MCPAuthMiddleware)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 # Register routers
@@ -69,6 +80,7 @@ app.include_router(user_router)
 app.include_router(cart_router)
 app.include_router(order_router)
 app.include_router(chat_router)
+app.include_router(eval_router)
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 

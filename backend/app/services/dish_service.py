@@ -127,9 +127,13 @@ async def search_dishes_for_user(
     *,
     search: str | None = None,
     city: str | None = None,
+    cuisine: str | None = None,
     restaurant_id: str | None = None,
     min_price: float | None = None,
     max_price: float | None = None,
+    min_spice_level: int | None = None,
+    max_spice_level: int | None = None,
+    max_prep_minutes: int | None = None,
     is_open: bool | None = True,
     profile: UserProfile | None = None,
     page: int = 1,
@@ -150,6 +154,11 @@ async def search_dishes_for_user(
             func.lower(Restaurant.city) == city.strip().lower()
         )
 
+    if cuisine and cuisine.strip():
+        query = query.where(
+            func.lower(Restaurant.cuisine).contains(cuisine.strip().lower())
+        )
+
     if restaurant_id and restaurant_id.strip():
         query = query.where(Dish.restaurant_id == restaurant_id.strip())
 
@@ -161,6 +170,15 @@ async def search_dishes_for_user(
 
     if max_price is not None:
         query = query.where(Dish.price <= max_price)
+
+    if min_spice_level is not None:
+        query = query.where(Dish.spice_level >= min_spice_level)
+
+    if max_spice_level is not None:
+        query = query.where(Dish.spice_level <= max_spice_level)
+
+    if max_prep_minutes is not None:
+        query = query.where(Dish.prep_minutes <= max_prep_minutes)
 
     if profile is not None:
         if profile.diet == "veg":
