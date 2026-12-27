@@ -90,7 +90,7 @@ async def view_cart() -> dict:
         return error_response(exc)
 
 # =========================================================
-# TOOL 5: ADD ITEM TO CART
+# TOOL 5: CLEAR CART
 # =========================================================
 
 @mcp.tool()

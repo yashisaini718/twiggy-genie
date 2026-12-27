@@ -1,32 +1,12 @@
 
-from sqlalchemy import select
-
 from app.db.database import AsyncSessionLocal
-from app.models.user import User
 from app.schemas.user import UserProfileRequest
 from app.services.user_service import (
     get_user_profile,
     create_or_update_profile,
 )
-from app.mcp_server.auth import get_authenticated_user_id
+from app.mcp_server.helper import error_response, get_verified_user_id
 from app.mcp_server.instance import mcp
-
-
-async def get_verified_user_id(db):
-    """Get the authenticated user and verify that they still exist."""
-
-    user_id = get_authenticated_user_id()
-
-    result = await db.execute(
-        select(User.id).where(User.id == user_id)
-    )
-
-    verified_id = result.scalar_one_or_none()
-
-    if verified_id is None:
-        raise PermissionError("Authenticated user no longer exists.")
-
-    return verified_id
 
 
 # =========================================================
@@ -73,7 +53,7 @@ async def get_my_profile() -> dict:
             }
 
         except (PermissionError, ValueError) as exc:
-            return {"success": False, "error": str(exc)}
+            return error_response(exc)
 
 
 # =========================================================

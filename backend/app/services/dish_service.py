@@ -3,8 +3,12 @@ import math
 
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.models.dish import Dish
+from app.models.restaurant import Restaurant
+from app.models.user import UserProfile
+from app.utils.order_helper import validate_dish_for_profile
 
 
 async def get_dishes(
@@ -116,3 +120,83 @@ async def get_dish_by_id(
     result = await db.scalar(query)
 
     return result
+
+
+async def search_dishes_for_user(
+    db: AsyncSession,
+    *,
+    search: str | None = None,
+    city: str | None = None,
+    restaurant_id: str | None = None,
+    min_price: float | None = None,
+    max_price: float | None = None,
+    is_open: bool | None = True,
+    profile: UserProfile | None = None,
+    page: int = 1,
+    per_page: int = 20,
+):
+    """Search dishes joined with restaurants, enforcing user diet and allergens."""
+    query = (
+        select(Dish)
+        .join(Restaurant, Dish.restaurant_id == Restaurant.id)
+        .options(selectinload(Dish.restaurant))
+    )
+
+    if search and search.strip():
+        query = query.where(Dish.name.ilike(f"%{search.strip()}%"))
+
+    if city and city.strip():
+        query = query.where(
+            func.lower(Restaurant.city) == city.strip().lower()
+        )
+
+    if restaurant_id and restaurant_id.strip():
+        query = query.where(Dish.restaurant_id == restaurant_id.strip())
+
+    if is_open is not None:
+        query = query.where(Restaurant.is_open == is_open)
+
+    if min_price is not None:
+        query = query.where(Dish.price >= min_price)
+
+    if max_price is not None:
+        query = query.where(Dish.price <= max_price)
+
+    if profile is not None:
+        if profile.diet == "veg":
+            query = query.where(Dish.veg_type == "veg")
+        elif profile.diet == "jain":
+            query = query.where(Dish.jain_friendly.is_(True))
+        elif profile.diet == "eggetarian":
+            query = query.where(Dish.veg_type != "nonveg")
+
+    query = query.order_by(
+        Restaurant.is_open.desc(),
+        Dish.rating.desc(),
+        Restaurant.rating.desc(),
+    )
+
+    result = await db.scalars(query)
+    candidates = result.all()
+
+    if profile is not None:
+        filtered: list[Dish] = []
+        for dish in candidates:
+            try:
+                validate_dish_for_profile(dish, profile)
+            except ValueError:
+                continue
+            filtered.append(dish)
+        candidates = filtered
+
+    total = len(candidates)
+    offset = (page - 1) * per_page
+    items = candidates[offset : offset + per_page]
+
+    return {
+        "items": items,
+        "total": total,
+        "page": page,
+        "per_page": per_page,
+        "total_pages": math.ceil(total / per_page) if total else 0,
+    }

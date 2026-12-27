@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import select
 
@@ -12,7 +13,7 @@ from app.mcp_server.auth import get_authenticated_user_id
 # COMMON HELPERS
 # ---------------------------------------------------------
 
-def serialize(value):
+def serialize(value: Any) -> Any:
     """
     Convert values that are not JSON-native into
     JSON-serializable values.
@@ -56,7 +57,7 @@ async def get_verified_user_id(db):
     return user_id
 
 
-def error_response(exc: Exception) -> dict:
+def error_response(exc: Exception) -> dict[str, Any]:
     return {
         "success": False,
         "error": str(exc),

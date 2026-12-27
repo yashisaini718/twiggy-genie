@@ -157,6 +157,11 @@ async def get_menu(
                 veg_type=veg_type,
                 jain_friendly=jain_friendly,
             )
+            if result is None:
+                return error_response(
+                    ValueError("Restaurant menu not found.")
+                )
+
 
             dishes = []
 
