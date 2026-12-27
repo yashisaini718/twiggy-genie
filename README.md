@@ -7,6 +7,26 @@ Twiggy Genie is an AI-powered food-ordering platform built with **FastAPI**, **L
 It pairs a conversational food-ordering assistant with strict backend enforcement for dietary preferences (`veg`, `jain`, `eggetarian`, `nonveg`), allergen exclusions, budget checks, and human-in-the-loop order confirmation so the LLM can assist users without ever bypassing safety or payment boundaries.
 
 ---
+## Live Deployment
+
+Twiggy Genie is deployed using Vercel, Render, and Neon PostgreSQL.
+
+| Component | Platform | URL |
+|---|---|---|
+| Frontend | Vercel | https://twiggy-genie-murex-tau.vercel.app |
+| Backend API | Render | https://twiggy-genie-4v60.onrender.com |
+| API Documentation | FastAPI Swagger | https://twiggy-genie-4v60.onrender.com/docs |
+| Health Check | Render | https://twiggy-genie-4v60.onrender.com/health |
+| Database | Neon | PostgreSQL |
+
+**Deployment Architecture:**
+
+- Frontend: React + Vite hosted on Vercel.
+- Backend: FastAPI hosted on Render.
+- Database: Neon PostgreSQL.
+- AI Provider: Groq.
+- Agent communication: MCP over Streamable HTTP.
+
 
 ## 2. Features
 
@@ -23,8 +43,11 @@ It pairs a conversational food-ordering assistant with strict backend enforcemen
 ## 3. Tech Stack
 
 - **Backend**: Python 3.12+, FastAPI, SQLAlchemy (async) + `aiosqlite`, Alembic, Pydantic v2, PyJWT, Argon2 (`pwdlib`)
+- **Database:** PostgreSQL (Neon), asyncpg, SQLAlchemy Async ORM.
+- **Agent Persistence:** SQLite, aiosqlite, LangGraph Checkpointing.
 - **AI & MCP**: LangGraph, LangChain (`langchain[mcp]`), `langchain-groq`, `langgraph-checkpoint-sqlite`, FastMCP / `mcp`
 - **Frontend**: React 19, TypeScript, Vite, `lucide-react`
+- **Deployment:** Vercel (Frontend), Render (Backend), Neon (Database).
 - **Testing & Evaluation**: `pytest`, `pytest-asyncio`, `httpx`, custom eval runner (`backend/evals/`)
 
 ---
@@ -91,22 +114,65 @@ twiggy-genie/
 
 ---
 
+
 ## 7. Configuration
 
-### Backend (`.env` at repository root)
+### Backend Environment Variables
+
+Create a `.env` file in the repository root using `.env.example`.
+
+```bash
+cp .env.example .env
+```
+
+Configure the following variables:
 
 ```env
-DATABASE_URL=sqlite+aiosqlite:///./twiggy.db
+# Neon PostgreSQL Database
+DATABASE_URL=postgresql+asyncpg://USER:PASSWORD@HOST/DATABASE?ssl=require
+
+# Authentication
 SECRET_KEY=your-secret-key
 ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=30
+
+# Groq AI
 GROQ_API_KEY=your-groq-api-key
 GROQ_MODEL=openai/gpt-oss-20b
+
+# MCP Server
 MCP_SERVER_URL=http://127.0.0.1:8000/mcp
+
+# Agent Persistence
 AGENT_CHECKPOINT_DB_PATH=twiggy_checkpoints.db
+
+# CORS
+CORS_ORIGINS=["https://twiggy-genie-murex-tau.vercel.app","http://localhost:5173","http://127.0.0.1:5173"]
 ```
 
-Optional: `CORS_ORIGINS` defaults to `["http://localhost:5173", "http://127.0.0.1:5173"]`.
+**Database Configuration:**
+
+- Create a PostgreSQL database using Neon.
+- Copy the connection string from Neon Dashboard.
+- Use the `postgresql+asyncpg://` SQLAlchemy URL format.
+- URL-encode special characters in database credentials.
+- Keep database credentials and API keys private.
+
+### Frontend Environment Variables
+
+Create `frontend/.env` using `frontend/.env.example`.
+
+```env
+# Local development
+VITE_BACKEND_URL=http://127.0.0.1:8000
+
+# Production backend
+VITE_API_BASE_URL=https://twiggy-genie-4v60.onrender.com
+```
+
+For local development, `VITE_API_BASE_URL` can be left empty to use the Vite proxy.
+
+For production, configure `VITE_API_BASE_URL` in Vercel Environment Variables and redeploy the frontend.
 
 ### Frontend (`frontend/.env`)
 
@@ -120,6 +186,16 @@ VITE_API_BASE_URL=
 Leave `VITE_API_BASE_URL` empty in local development to use Vite's `/api` proxy, or set it to `http://127.0.0.1:8000` when calling the backend directly over CORS.
 
 ---
+
+### Environment Example Files
+
+The repository provides environment templates:
+
+- `.env.example` – Backend configuration, PostgreSQL connection format, Groq API and CORS.
+- `frontend/.env.example` – Frontend API configuration.
+
+Never commit actual `.env` files containing passwords, database credentials, API keys or secret keys.
+
 
 ## 8. Running Locally
 
@@ -147,15 +223,43 @@ Open **`http://localhost:5173`**.
 
 ---
 
-## 9. Database Seeding
 
-The seed script loads `data/raw/restaurants.json` and `data/raw/dishes.json` into `twiggy.db` in batches (`BATCH_SIZE = 300`):
+## 9. Database Migrations and Seeding
 
-```sh
+Twiggy Genie uses Neon PostgreSQL as its primary commerce database.
+
+### Run Database Migrations
+
+Apply the Alembic migrations:
+
+```bash
+alembic upgrade head
+```
+
+Check the current migration:
+
+```bash
+alembic current
+```
+
+### Seed the Database
+
+Load restaurants and dishes from the provided dataset:
+
+```bash
 PYTHONPATH=backend .venv/bin/python backend/scripts/seed_data.py
 ```
 
----
+Ensure that `DATABASE_URL` points to the intended PostgreSQL database before running migrations or seeding.
+
+The seed script loads:
+
+- Restaurant records
+- Dish records
+- Associated menu information
+
+Do not run production seeding repeatedly without checking whether the script handles duplicate records safely.
+
 
 ## 10. API Endpoints
 
@@ -207,6 +311,27 @@ async with MCPAdapter(client) as adapter:
 
 Requests to `/mcp` without a valid bearer token are rejected with `401 Unauthorized` by `MCPAuthMiddleware`.
 
+
+### Connecting to the Deployed MCP Server
+
+Production MCP endpoint:
+
+https://twiggy-genie-4v60.onrender.com/mcp
+
+The MCP server requires a valid JWT bearer token.
+
+1. Obtain a token using `POST /api/eval/token` or standard login.
+2. Configure your MCP client to use the production endpoint.
+3. Pass the token in the Authorization header.
+
+```http
+Authorization: Bearer YOUR_JWT_TOKEN
+```
+
+For local development, use:
+
+http://127.0.0.1:8000/mcp
+
 ---
 
 ## 12. Authentication and Evaluation Token
@@ -248,19 +373,34 @@ Requests to `/mcp` without a valid bearer token are rejected with `401 Unauthori
 
 ---
 
+
 ## 15. Testing
 
-Run the full backend test suite (covering agent MCP connectivity, tool discovery, chat API, SSE streaming, SQLite persistence, dietary/allergen/budget safety, prompt injection, catalog, cart, eval token, and UI/CORS):
+### Backend Tests
 
-```sh
+Run the automated test suite:
+
+```bash
 PYTHONPATH=backend .venv/bin/pytest backend/tests/ -v
 ```
 
-Run the React frontend TypeScript check and production build:
+### Frontend Build
 
-```sh
-cd frontend && npm run build
+```bash
+cd frontend
+npm install
+npm run build
 ```
+
+### Production Health Check
+
+Verify the deployed backend:
+
+https://twiggy-genie-4v60.onrender.com/health
+
+### Frontend
+
+https://twiggy-genie-murex-tau.vercel.app
 
 ---
 
@@ -288,6 +428,19 @@ Run the evaluator against a running backend server:
 ```sh
 PYTHONPATH=backend .venv/bin/python backend/evals/run_evals.py --limit 25
 ```
+
+### Deployment Evaluation
+
+The previous recorded evaluation achieved a 29.17% task success rate
+across 25 sample intents.
+
+The application has subsequently been deployed with:
+
+- React frontend on Vercel.
+- FastAPI backend on Render.
+- Neon PostgreSQL for commerce data.
+- Groq-powered AI agent.
+- MCP integration over Streamable HTTP.
 
 *(Note: After that baseline report, `search_dishes` and `GENIE_SYSTEM_PROMPT` were updated to support `min_spice_level`, `max_spice_level`, `max_prep_minutes`, `cuisine`, and automatic `profile.city` usage to resolve the main `needs_manual_review` gaps.)*
 
