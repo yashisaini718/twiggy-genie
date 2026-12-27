@@ -28,7 +28,7 @@ flowchart LR
 
 ## 2. Core Components
 
-### A. FastAPI Application & Middleware ([main.py](file:///Users/yashisaini/Desktop/twiggy-genie/backend/app/main.py))
+### A. FastAPI Application & Middleware ([main.py](backend/app/main.py))
 
 - **Lifespan management**:
   1. Starts `order_status_worker()` as an `asyncio` background task to advance active order statuses.
@@ -36,25 +36,25 @@ flowchart LR
   3. Runs `agent_persistence_lifespan()` to initialize `AsyncSqliteSaver` and `SqliteConversationStore` backed by `AGENT_CHECKPOINT_DB_PATH` (`twiggy_checkpoints.db`).
 - **Middleware stack**:
   - `CORSMiddleware` sits outermost so preflight `OPTIONS` requests and error responses include CORS headers for configured Vite origins (`CORS_ORIGINS`).
-  - `MCPAuthMiddleware` ([auth.py](file:///Users/yashisaini/Desktop/twiggy-genie/backend/app/mcp_server/auth.py)) protects `/mcp` and `/mcp/`, validates the JWT, and binds `user_id` into a request-scoped `ContextVar` (always reset in `finally`).
+  - `MCPAuthMiddleware` ([auth.py](backend/app/mcp_server/auth.py)) protects `/mcp` and `/mcp/`, validates the JWT, and binds `user_id` into a request-scoped `ContextVar` (always reset in `finally`).
   - `ui_security_headers` attaches `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy` on `/ui/*`.
 - **Route ordering**: API routers and `/ui` are mounted **before** `app.mount("/", mcp.streamable_http_app())` so `/`, `/health`, `/api/*`, and `/ui/*` are never shadowed.
 
 ### B. LangGraph Agent & MCP Connectivity (`backend/app/agent/`)
 
-- **[mcp_client.py](file:///Users/yashisaini/Desktop/twiggy-genie/backend/app/agent/mcp_client.py)**:
+- **[mcp_client.py](backend/app/agent/mcp_client.py)**:
   - `build_mcp_client(access_token)` creates a `fastmcp.Client` pointing at `MCP_SERVER_URL` with the caller's exact JWT as `BearerAuth`.
   - `open_mcp_adapter(...)` keeps `async with MCPAdapter(client) as adapter:` open for the entire agent invocation so tool calls never hit a closed MCP session.
   - `discover_mcp_tools(adapter)` dynamically lists tools from the MCP server and filters out `BLOCKED_AGENT_TOOLS = {"place_order"}`.
-- **[graph.py](file:///Users/yashisaini/Desktop/twiggy-genie/backend/app/agent/graph.py)**:
+- **[graph.py](backend/app/agent/graph.py)**:
   - `get_llm()` instantiates `ChatGroq` using `GROQ_MODEL` and `GROQ_API_KEY` from `.env`.
   - `genie_agent_session(...)` opens the MCP adapter, discovers allowed tools, builds the LangGraph agent (`create_agent`) with `GENIE_SYSTEM_PROMPT` and the active checkpointer, and yields a `GenieAgentSession`.
-- **[chat_service.py](file:///Users/yashisaini/Desktop/twiggy-genie/backend/app/agent/chat_service.py)**:
+- **[chat_service.py](backend/app/agent/chat_service.py)**:
   - `run_chat_turn(...)` handles synchronous `POST /api/chat`.
   - `stream_chat_turn(...)` handles `POST /api/chat/stream`, emitting structured SSE events (`meta`, `tool_start`, `tool_end`, `token`, `done`, `error`).
   - `extract_pending_confirmation(...)` inspects only `ToolMessage` outputs emitted **after the latest `HumanMessage`** for a successful `preview_order` response, preventing stale previews from earlier turns from re-triggering checkout.
 
-### C. Memory & Multi-User Isolation ([state.py](file:///Users/yashisaini/Desktop/twiggy-genie/backend/app/agent/state.py), [persistence.py](file:///Users/yashisaini/Desktop/twiggy-genie/backend/app/agent/persistence.py))
+### C. Memory & Multi-User Isolation ([state.py](backend/app/agent/state.py), [persistence.py](backend/app/agent/persistence.py))
 
 Conversation isolation uses two independent layers:
 
@@ -97,9 +97,9 @@ sequenceDiagram
 
 ### E. Business Logic & Safety Enforcement (`backend/app/services/`, `backend/app/utils/`)
 
-- **Dietary & allergen enforcement ([order_helper.py](file:///Users/yashisaini/Desktop/twiggy-genie/backend/app/utils/order_helper.py))**:
+- **Dietary & allergen enforcement ([order_helper.py](backend/app/utils/order_helper.py))**:
   - `validate_dish_for_profile(dish, profile)` enforces `veg`, `jain`, `eggetarian`, and `nonveg` rules plus case-insensitive allergen intersections.
-  - Invoked in `search_dishes_for_user` ([dish_service.py](file:///Users/yashisaini/Desktop/twiggy-genie/backend/app/services/dish_service.py)), `add_item_to_cart` ([cart_service.py](file:///Users/yashisaini/Desktop/twiggy-genie/backend/app/services/cart_service.py)), `preview_order` ([preview_order_service.py](file:///Users/yashisaini/Desktop/twiggy-genie/backend/app/services/order_service/preview_order_service.py)), and `place_order` ([place_order_service.py](file:///Users/yashisaini/Desktop/twiggy-genie/backend/app/services/order_service/place_order_service.py)).
+  - Invoked in `search_dishes_for_user` ([dish_service.py](backend/app/services/dish_service.py)), `add_item_to_cart` ([cart_service.py](backend/app/services/cart_service.py)), `preview_order` ([preview_order_service.py](backend/app/services/order_service/preview_order_service.py)), and `place_order` ([place_order_service.py](backend/app/services/order_service/place_order_service.py)).
 - **Budget & delivery fee**:
   - `preview_order` and `place_order` geocode/route restaurant-to-user distance, calculate delivery fees (`₹40` up to `4.5 km` + `₹5/km` thereafter), and reject totals exceeding `profile.default_budget`.
 - **Single-restaurant cart & optimistic versioning**:
