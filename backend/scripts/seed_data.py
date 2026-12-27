@@ -14,6 +14,8 @@ from app.models import Restaurant, Dish
 # Import your async session factory
 from app.db.database import AsyncSessionLocal
 
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+
 
 # --------------------------------------------------
 # 1. Dataset paths
@@ -206,7 +208,7 @@ async def upsert_records(
 
         batch = records[start:start + BATCH_SIZE]
 
-        statement = sqlite_insert(model).values(batch)
+        statement = pg_insert(model).values(batch)
 
         update_columns = {
             column.name: statement.excluded[column.name]
